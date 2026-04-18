@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MindCheck — Teen Stress Classifier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:        #0c0e16;
+      --surface:   #12151f;
+      --card:      #181c2a;
+      --border:    #252a3a;
+      --accent:    #6c8dfa;
+      --accent2:   #a78bfa;
+      --danger:    #f87171;
+      --safe:      #34d399;
+      --text:      #e8ecff;
+      --muted:     #6b7280;
+      --glow:      rgba(108,141,250,0.18);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 15% 10%, rgba(108,141,250,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 85% 80%, rgba(167,139,250,0.06) 0%, transparent 55%);
+      pointer-events: none;
+    }
+
+    .wrap {
+      position: relative; z-index: 1;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 48px 24px 80px;
+    }
+
+    /* ── Header ── */
+    header { text-align: center; margin-bottom: 48px; animation: fadeDown .6s ease both; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(108,141,250,.12);
+      border: 1px solid rgba(108,141,250,.3);
+      border-radius: 99px;
+      padding: 5px 14px;
+      font-size: .72rem; letter-spacing: .1em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 18px;
+    }
+    .badge span { width:7px; height:7px; border-radius:50%; background:var(--accent); animation: pulse 2s infinite; }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2.2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #e8ecff 0%, var(--accent2) 60%, var(--accent) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+    .subtitle {
+      color: var(--muted); font-size: .95rem; font-weight: 300;
+      max-width: 440px; margin: 0 auto 10px;
+    }
+    .accuracy-chip {
+      display: inline-block;
+      background: rgba(52,211,153,.1); border: 1px solid rgba(52,211,153,.3);
+      color: var(--safe); border-radius: 99px;
+      padding: 3px 12px; font-size: .78rem; font-weight: 500;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px 36px;
+      box-shadow: 0 0 60px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.03);
+      animation: fadeUp .7s ease both .1s;
+    }
+
+    /* ── Section titles ── */
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: .72rem; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 18px; margin-top: 28px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .section-title::after { content:''; flex:1; height:1px; background: var(--border); }
+    .section-title:first-child { margin-top: 0; }
+
+    /* ── Grid ── */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media(max-width:520px){ .grid { grid-template-columns: 1fr; } }
+
+    /* ── Field ── */
+    .field { display: flex; flex-direction: column; gap: 7px; }
+    label {
+      font-size: .8rem; font-weight: 500; color: #9ba8c4;
+      letter-spacing: .02em;
+    }
+    input, select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: .9rem;
+      padding: 10px 14px;
+      transition: border-color .2s, box-shadow .2s;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(108,141,250,.15);
+    }
+    select { cursor: pointer; }
+
+    /* slider */
+    .slider-wrap { position: relative; }
+    .slider-wrap input[type=range] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 6px; border-radius: 99px;
+      background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--pct, 50%), var(--border) var(--pct, 50%), var(--border) 100%);
+      border: none; padding: 0; cursor: pointer;
+    }
+    .slider-wrap input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(108,141,250,.5);
+      cursor: pointer;
+    }
+    .slider-val {
+      position: absolute; top: -26px; right: 0;
+      font-size: .78rem; font-weight: 600; color: var(--accent);
+    }
+
+    /* ── Submit ── */
+    .btn {
+      margin-top: 28px; width: 100%;
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+      border: none; border-radius: 12px;
+      color: #fff; font-family: 'Syne', sans-serif;
+      font-size: 1rem; font-weight: 700; letter-spacing: .04em;
+      padding: 15px; cursor: pointer;
+      transition: opacity .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 4px 24px rgba(108,141,250,.3);
+    }
+    .btn:hover { opacity: .92; transform: translateY(-1px); box-shadow: 0 6px 30px rgba(108,141,250,.45); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    /* ── Result panel ── */
+    #result {
+      margin-top: 24px;
+      border-radius: 16px;
+      padding: 28px 28px;
+      display: none;
+      animation: fadeUp .4s ease both;
+    }
+    #result.stressed {
+      background: rgba(248,113,113,.08);
+      border: 1px solid rgba(248,113,113,.3);
+    }
+    #result.relaxed {
+      background: rgba(52,211,153,.08);
+      border: 1px solid rgba(52,211,153,.3);
+    }
+
+    .result-header { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+    .result-icon { font-size: 2rem; line-height: 1; }
+    .result-title {
+      font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800;
+    }
+    .stressed .result-title { color: var(--danger); }
+    .relaxed  .result-title { color: var(--safe); }
+
+    .result-desc { color: #a0aec0; font-size: .9rem; line-height: 1.6; margin-bottom: 18px; }
+
+    /* Probability bar */
+    .prob-label { font-size: .78rem; color: var(--muted); margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .prob-bar-track { background: var(--border); border-radius: 99px; height: 8px; overflow: hidden; }
+    .prob-bar-fill {
+      height: 100%; border-radius: 99px;
+      transition: width .8s cubic-bezier(.4,0,.2,1);
+    }
+    .stressed .prob-bar-fill { background: linear-gradient(90deg, #f87171, #fca5a5); }
+    .relaxed  .prob-bar-fill { background: linear-gradient(90deg, #34d399, #6ee7b7); }
+
+    /* Factors */
+    .factors { margin-top: 16px; }
+    .factors-title { font-size: .78rem; color: var(--muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: .08em; }
+    .factor-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .factor-tag {
+      background: rgba(255,255,255,.05); border: 1px solid var(--border);
+      border-radius: 99px; padding: 4px 12px; font-size: .78rem; color: #9ba8c4;
+    }
+
+    /* ── Animations ── */
+    @keyframes fadeDown { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:none; } }
+    @keyframes fadeUp   { from { opacity:0; transform:translateY(16px);  } to { opacity:1; transform:none; } }
+    @keyframes pulse    { 0%,100%{opacity:1;} 50%{opacity:.4;} }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="badge"><span></span> AI-Powered Assessment</div>
+    <h1>MindCheck</h1>
+    <p class="subtitle">A machine-learning classifier for teen stress levels, trained on real behavioural data.  -By team 16</p>
+    <span class="accuracy-chip">Model accuracy: {{ accuracy }}%</span>
+  </header>
+
+  <div class="card">
+
+    <!-- Personal Info -->
+    <div class="section-title">Personal Info</div>
+    <div class="grid">
+      <div class="field">
+        <label for="age">Age</label>
+        <input type="number" id="age" min="10" max="19" placeholder="e.g. 16" />
+      </div>
+      <div class="field">
+        <label for="gender">Gender</label>
+        <select id="gender">
+          <option value="">— Select —</option>
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Digital Habits -->
+    <div class="section-title">Digital Habits</div>
+    <div class="grid">
+      <div class="field">
+        <label for="sm_hours">Daily Social Media (hrs)</label>
+        <div class="slider-wrap">
+          <span class="slider-val" id="sm_hours_val">4.0</span>
+          <input type="range" id="sm_hours" min="0" max="12" step="0.1" value="4" oninput="updateSlider(this,'sm_hours_val')" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="platform">Main Platform</label>
+        <select id="platform">
+          <option value="">— Select —</option>
+          <option value="Instagram">Instagram</option>
+          <option value="TikTok">TikTok</option>
+          <option value="Both">Both</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="screen_sleep">Screen Time Before Sleep (hrs)</label>
+        <div class="slider-wrap">
+          <span class="slider-val" id="screen_sleep_val">1.5</span>
+          <input type="range" id="screen_sleep" min="0" max="5" step="0.1" value="1.5" oninput="updateSlider(this,'screen_sleep_val')" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="addiction">Addiction Level (1–10)</label>
+        <div class="slider-wrap">
+          <span class="slider-val" id="addiction_val">5</span>
+          <input type="range" id="addiction" min="1" max="10" step="1" value="5" oninput="updateSlider(this,'addiction_val')" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Lifestyle -->
+    <div class="section-title">Lifestyle</div>
+    <div class="grid">
+      <div class="field">
+        <label for="sleep">Sleep Duration (hrs)</label>
+        <div class="slider-wrap">
+          <span class="slider-val" id="sleep_val">7.0</span>
+          <input type="range" id="sleep" min="2" max="12" step="0.5" value="7" oninput="updateSlider(this,'sleep_val')" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="activity">Physical Activity (hrs/day)</label>
+        <div class="slider-wrap">
+          <span class="slider-val" id="activity_val">1.0</span>
+          <input type="range" id="activity" min="0" max="4" step="0.1" value="1" oninput="updateSlider(this,'activity_val')" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="social">Social Interaction Level</label>
+        <select id="social">
+          <option value="">— Select —</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="academic">Academic Performance (GPA)</label>
+        <input type="number" id="academic" min="0" max="4" step="0.01" placeholder="e.g. 3.2" />
+      </div>
+    </div>
+
+    <!-- Mental Health -->
+    <div class="section-title">Mental Wellbeing</div>
+    <div class="grid">
+      <div class="field">
+        <label for="anxiety">Anxiety Level (1–10)</label>
+        <div class="slider-wrap">
+          <span class="slider-val" id="anxiety_val">5</span>
+          <input type="range" id="anxiety" min="1" max="10" step="1" value="5" oninput="updateSlider(this,'anxiety_val')" />
+        </div>
+      </div>
+    </div>
+
+    <button class="btn" id="btn" onclick="classify()">Analyse Stress Level →</button>
+
+    <!-- Result -->
+    <div id="result">
+      <div class="result-header">
+        <div class="result-icon" id="r-icon"></div>
+        <div class="result-title" id="r-title"></div>
+      </div>
+      <p class="result-desc" id="r-desc"></p>
+      <div class="prob-label"><span>Stress probability</span><span id="r-pct"></span></div>
+      <div class="prob-bar-track"><div class="prob-bar-fill" id="r-bar" style="width:0%"></div></div>
+      <div class="factors" id="r-factors"></div>
+    </div>
+
+  </div><!-- /card -->
+</div><!-- /wrap -->
+
+<script>
+  function updateSlider(el, valId) {
+    document.getElementById(valId).textContent = parseFloat(el.value).toFixed(el.step < 1 ? 1 : 0);
+    const pct = ((el.value - el.min) / (el.max - el.min)) * 100;
+    el.style.setProperty('--pct', pct + '%');
+  }
+  // Init all sliders
+  document.querySelectorAll('input[type=range]').forEach(el => {
+    const pct = ((el.value - el.min) / (el.max - el.min)) * 100;
+    el.style.setProperty('--pct', pct + '%');
+  });
+
+  async function classify() {
+    const get = id => document.getElementById(id).value;
+    const fields = {
+      age: get('age'), gender: get('gender'),
+      daily_social_media_hours: get('sm_hours'),
+      platform_usage: get('platform'),
+      sleep_hours: get('sleep'),
+      screen_time_before_sleep: get('screen_sleep'),
+      academic_performance: get('academic'),
+      physical_activity: get('activity'),
+      social_interaction_level: get('social'),
+      anxiety_level: get('anxiety'),
+      addiction_level: get('addiction'),
+    };
+
+    for (const [k, v] of Object.entries(fields)) {
+      if (!v && v !== '0') { alert(`Please fill in all fields (missing: ${k.replace(/_/g,' ')})`); return; }
+    }
+
+    const btn = document.getElementById('btn');
+    btn.disabled = true; btn.textContent = 'Analysing…';
+
+    try {
+      const res = await fetch('/predict', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify(fields)
+      });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      showResult(data);
+    } catch(e) {
+      alert('Error: ' + e.message);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Analyse Stress Level →';
+    }
+  }
+
+  function showResult({ stressed, probability, top_factors }) {
+    const panel = document.getElementById('result');
+    panel.className = stressed ? 'stressed' : 'relaxed';
+    panel.style.display = 'block';
+
+    document.getElementById('r-icon').textContent = stressed ? '⚠️' : '✅';
+    document.getElementById('r-title').textContent = stressed
+      ? 'High Stress Detected'
+      : 'Low Stress — You\'re Doing Well';
+    document.getElementById('r-desc').textContent = stressed
+      ? `The model estimates a ${probability}% probability of significant stress. Consider speaking with a trusted adult, counsellor, or mental health professional.`
+      : `The model estimates only a ${probability}% probability of significant stress. Keep up the healthy habits — small daily choices matter a lot!`;
+
+    document.getElementById('r-pct').textContent = probability + '%';
+    setTimeout(() => {
+      document.getElementById('r-bar').style.width = probability + '%';
+    }, 50);
+
+    const fDiv = document.getElementById('r-factors');
+    if (top_factors.length) {
+      fDiv.innerHTML = `<div class="factors-title">Top contributing factors</div>
+        <div class="factor-tags">${top_factors.map(f => `<span class="factor-tag">${f}</span>`).join('')}</div>`;
+    }
+
+    panel.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  }
+</script>
+</body>
+</html>
