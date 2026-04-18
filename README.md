@@ -16,6 +16,16 @@ Place `Teen_Mental_Health_Dataset.csv` in the same folder as `app.py`.
 python app.py
 ```
 
+# ML Docker App
+
+## Run Locally Using Docker
+
+```bash
+git clone https://github.com/hariram-suresh/devops-project
+cd <your-repo-folder>
+docker build -t ml-app .
+docker run -p 5000:5000 ml-app
+
 Then open **http://localhost:5000** in your browser.
 
 ## How it works
