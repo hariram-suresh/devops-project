@@ -1,4 +1,4 @@
-# MindCheck — Teen Stress Classifier ---Team 16
+# MindCheck — Teen Stress Classifier
 
 A Flask web app that uses a Random Forest model trained on the Teen Mental Health Dataset to classify whether a teen is likely stressed or not.
 
